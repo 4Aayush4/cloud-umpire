@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cloud Umpire Master Edition</title>
+    <title>Cloud Umpire</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
@@ -178,6 +178,14 @@
         </div>
 
         <div id="view-menu" class="view-section">
+            
+            <div class="grid-4" style="margin-bottom: 40px;">
+                <button class="btn-primary" onclick="showView('view-setup')">🏸 Setup Match</button>
+                <button class="btn-warning" onclick="openTournamentHub()">🏆 Tournaments & Teams</button>
+                <button class="btn-info" onclick="showView('view-tutorial')">📖 Tutorial</button>
+                <button class="btn-success" onclick="quickCasualMatch()">⚡ Quick Casual Match</button>
+            </div>
+
             <div id="live-matches-section" style="margin-bottom: 40px;">
                 <h2 style="color: var(--success); text-align: left; border-bottom: 2px solid var(--success); padding-bottom: 10px;">🔴 Live Matches Worldwide</h2>
                 <div class="grid-3" id="live-matches-grid">
@@ -226,7 +234,11 @@
                             <select id="new-team-tournament"><option value="global">🌐 Global</option></select>
                         </div>
                         <div>
-                            <input type="text" id="new-team-umpires" placeholder="Auth. Umpires (Emails, comma separated)">
+                            <p style="font-size: 0.85rem; color: #94a3b8; margin: 0 0 5px 5px;">Auth. Umpires (Select or type manually):</p>
+                            <select id="umpire-select-helper" onchange="addUmpireFromSelect()" style="margin-bottom: 10px;">
+                                <option value="">-- Select Registered User --</option>
+                            </select>
+                            <input type="text" id="new-team-umpires" placeholder="Emails, comma separated">
                             <p style="font-size: 0.85rem; color: #94a3b8; margin: 5px 0 0 5px;">Team Logo:</p>
                             <input type="file" id="new-team-logo" accept="image/*" style="background: rgba(255,255,255,0.05); padding:8px;">
                         </div>
@@ -274,14 +286,14 @@
                 <div class="card" style="text-align:left;">
                     <h3 style="text-align:left;">Select Competitors</h3>
                     
-                    <select id="p1-team-select" onchange="window.handleTeamSelect(1)"><option value="">Select Team A...</option></select>
-                    <input type="text" id="p1-custom-name" class="hidden" placeholder="Custom Team A Name">
+                    <select id="p1-team-select" onchange="window.handleTeamSelect(1)"><option value="">Custom / Casual Team...</option></select>
+                    <input type="text" id="p1-custom-name" placeholder="Custom Team A Name">
                     <select id="p1-player-select" class="hidden" style="border-left: 4px solid var(--primary);"><option value="">Select Specific Player...</option></select>
                     
-                    <h4 style="text-align:center; color:#94a3b8; margin: 15px 0;">VS</h4>
+                    <h4 style="text-align:center; color:#94a3b8; margin: 10px 0;">VS</h4>
                     
-                    <select id="p2-team-select" onchange="window.handleTeamSelect(2)"><option value="">Select Team B...</option></select>
-                    <input type="text" id="p2-custom-name" class="hidden" placeholder="Custom Team B Name">
+                    <select id="p2-team-select" onchange="window.handleTeamSelect(2)"><option value="">Custom / Casual Team...</option></select>
+                    <input type="text" id="p2-custom-name" placeholder="Custom Team B Name">
                     <select id="p2-player-select" class="hidden" style="border-left: 4px solid var(--success);"><option value="">Select Specific Player...</option></select>
                 </div>
             </div>
@@ -353,8 +365,8 @@
                 <p style="color:#cbd5e1;">Tap the court graphic to log a shot. The outer dark border is "Out of Bounds". Tapping Out-of-bounds on the Left gives a point to Player B (meaning Player A hit it out). Tapping inside the white lines on the Left gives a point to Player A (meaning Player B couldn't return it).</p>
             </div>
             <div class="card" style="text-align:left; margin-bottom:20px; border-left: 4px solid var(--warning);">
-                <h3 style="color: #fcd34d; margin-top: 0; text-align:left;">👥 Roster Matchups</h3>
-                <p style="color:#cbd5e1;">When setting up a match, use the dropdown to select a registered Team. A secondary dropdown will appear letting you select exactly which registered player from that team is competing in this specific match.</p>
+                <h3 style="color: #fcd34d; margin-top: 0; text-align:left;">👥 Roster Matchups & Diplomatic Officiating</h3>
+                <p style="color:#cbd5e1;">When setting up a match, if you type exactly the name of a registered Team, a dropdown will appear letting you select exactly which registered player from that team is competing in this specific match. <br><br><b>Note:</b> You only need to be an authorized umpire for <b>one</b> of the competing teams to legally start the match.</p>
             </div>
         </div>
 
@@ -433,10 +445,11 @@
 
     const SUPER_ADMIN = "aayushkhopkar2@gmail.com".toLowerCase(); 
     
-    let state = { matchId: '', sport: '', target: 11, winByTwo: true, p1Name: 'Player A', p1Sub: '', p2Name: 'Player B', p2Sub: '', p1Score: 0, p2Score: 0, timeline: [], shots: [], p1Streak: 0, p2Streak: 0, timerSeconds: 0, timerInterval: null, matchOver: false };
+    let state = { matchId: '', sport: '', target: 11, winByTwo: true, p1Name: 'Player A', p1Sub: '', p2Name: 'Player B', p2Sub: '', p1Score: 0, p2Score: 0, timeline: [], shots: [], p1Streak: 0, p2Streak: 0, timerSeconds: 0, timerInterval: null, matchOver: false, jurisdiction: "Neutral" };
     let currentUser = null; 
     let globalTeams = {};
     let globalTournaments = {};
+    let globalUsers = {};
     let enableCommentary = true;
     let isSpectatorMode = false;
     let isAiSpeaking = false; 
@@ -450,6 +463,7 @@
     
     window.toggleSidebar = function() { document.getElementById('sidebar').classList.toggle('open'); }
     
+    window.showView = function(viewId) { window.switchTab(viewId); }
     window.switchTab = function(viewId, navElement) {
         document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
         document.getElementById(viewId).classList.remove('hidden');
@@ -549,7 +563,7 @@
         if(confirm('Delete tournament?')) { remove(ref(db, `tournaments/${key}`)); window.logAudit('DELETED TOURNAMENT', name); }
     }
 
-    // --- UMPIRING & TEAM MATCHUPS ---
+    // --- UMPIRING, QUICK SETUP & TEAM MATCHUPS ---
     window.showQRModal = function() {
         let baseUrl = window.location.href.split('?')[0]; let spectatorUrl = `${baseUrl}?match=${state.matchId}`;
         new QRious({ element: document.getElementById('spectator-qr-canvas'), value: spectatorUrl, size: 250, background: 'white', foreground: 'black' });
@@ -594,6 +608,17 @@
         document.getElementById('p1-team-select').value = teamName; window.handleTeamSelect(1);
         document.getElementById('p2-team-select').value = ""; window.handleTeamSelect(2);
     }
+    
+    // NEW: Quick Casual Match
+    window.quickCasualMatch = function() {
+        window.switchTab('view-setup', document.getElementById('nav-setup'));
+        document.getElementById('p1-team-select').value = "";
+        document.getElementById('p2-team-select').value = "";
+        window.handleTeamSelect(1);
+        window.handleTeamSelect(2);
+        document.getElementById('p1-custom-name').value = "Player 1";
+        document.getElementById('p2-custom-name').value = "Player 2";
+    }
 
     window.attemptStartMatch = function() {
         if (!currentUser) return alert("🚨 Log in to umpire.");
@@ -605,10 +630,25 @@
         let t1 = Object.values(globalTeams).find(t => t.name.toLowerCase() === p1Input.toLowerCase()); 
         let t2 = Object.values(globalTeams).find(t => t.name.toLowerCase() === p2Input.toLowerCase());
 
+        let jurisdiction = "Neutral";
         if (uEmail !== SUPER_ADMIN) {
-            if (t1 && t1.umpires && !t1.umpires.includes(uEmail)) return alert(`🚨 Not authorized for ${t1.name}.`);
-            if (t2 && t2.umpires && !t2.umpires.includes(uEmail)) return alert(`🚨 Not authorized for ${t2.name}.`);
+            let auth1 = t1 ? (t1.umpires && t1.umpires.includes(uEmail)) : null;
+            let auth2 = t2 ? (t2.umpires && t2.umpires.includes(uEmail)) : null;
+
+            if (auth1 !== null && auth2 !== null) {
+                if (!auth1 && !auth2) return alert(`🚨 ACCESS DENIED: You must be an authorized umpire for at least ONE of the competing teams.`);
+                jurisdiction = (auth1 && auth2) ? "Mutual Consensus" : (auth1 ? `Rep: ${t1.name}` : `Rep: ${t2.name}`);
+            } else if (auth1 !== null) {
+                if (!auth1) return alert(`🚨 ACCESS DENIED: You are not authorized for ${t1.name}.`);
+                jurisdiction = `Rep: ${t1.name}`;
+            } else if (auth2 !== null) {
+                if (!auth2) return alert(`🚨 ACCESS DENIED: You are not authorized for ${t2.name}.`);
+                jurisdiction = `Rep: ${t2.name}`;
+            }
+        } else {
+            jurisdiction = "Owner Bypass";
         }
+        state.jurisdiction = jurisdiction;
 
         enableCommentary = document.getElementById('enable-commentary').checked; 
         state.matchId = "match_" + Date.now(); state.matchOver = false;
@@ -626,7 +666,7 @@
         document.getElementById('ui-p1-name').innerText = state.p1Name; document.getElementById('ui-p1-sub').innerText = state.p1Sub;
         document.getElementById('ui-p2-name').innerText = state.p2Name; document.getElementById('ui-p2-sub').innerText = state.p2Sub;
         
-        window.updateUI(); window.drawMomentumGraph(); syncLiveState(); window.logAudit("STARTED MATCH", `${state.p1Name} vs ${state.p2Name}`);
+        window.updateUI(); window.drawMomentumGraph(); syncLiveState(); window.logAudit("STARTED MATCH", `${state.p1Name} vs ${state.p2Name} (Auth: ${jurisdiction})`);
         
         clearInterval(state.timerInterval); state.timerSeconds = 0; window.updateUI(); 
         state.timerInterval = setInterval(() => { 
@@ -722,7 +762,7 @@
             state.timeline.forEach((pt, index) => {
                 if(index === 0) return; 
                 let timeStr = pt.time || "00:00";
-                let btnHtml = isSpectatorMode ? "" : `<button class="cancel-btn umpire-control" onclick="event.stopPropagation(); removePointAt(${index})">X</button>`;
+                let btnHtml = isSpectatorMode || state.matchOver ? "" : `<button class="cancel-btn umpire-control" onclick="event.stopPropagation(); removePointAt(${index})">X</button>`;
                 if(pt.winnerId === 1) { p1Hist = `<div class="point-log-item"><span>⏱️ ${timeStr}</span>${btnHtml}</div>` + p1Hist; }
                 else if (pt.winnerId === 2) { p2Hist = `<div class="point-log-item"><span>⏱️ ${timeStr}</span>${btnHtml}</div>` + p2Hist; }
             });
@@ -743,19 +783,17 @@
         if(isSpectatorMode || state.matchOver) return;
         let crt = document.getElementById('court-heatmap'); let rect = crt.getBoundingClientRect();
         let marginX = rect.width * 0.25; 
-        
         let x = event.clientX - rect.left; let y = event.clientY - rect.top; 
         
         let isP1Side = x < (rect.width / 2);
         let isOutLeft = x < marginX;
         let isOutRight = x > (rect.width - marginX);
 
-        // Core Out of Bounds logic
         let awardedTo;
-        if (isOutLeft) awardedTo = 2; // P1 hit it out, P2 gets point
-        else if (isOutRight) awardedTo = 1; // P2 hit it out, P1 gets point
-        else if (isP1Side) awardedTo = 1; // P2 hit into P1's court (P1 couldn't return)
-        else awardedTo = 2; // P1 hit into P2's court (P2 couldn't return)
+        if (isOutLeft) awardedTo = 2; // P1 hit it out
+        else if (isOutRight) awardedTo = 1; // P2 hit it out
+        else if (isP1Side) awardedTo = 1; // P2 hit into P1's court
+        else awardedTo = 2; // P1 hit into P2's court
 
         let dot = document.createElement('div'); dot.className = `shot-dot ${awardedTo === 1 ? 'p1-color' : 'p2-color'}`; dot.style.left = `${x}px`; dot.style.top = `${y}px`;
         let min = Math.floor(state.timerSeconds / 60).toString().padStart(2, '0'); let sec = (state.timerSeconds % 60).toString().padStart(2, '0');
@@ -801,7 +839,10 @@
         let p1C = state.timeline.filter(pt => pt.isClutch && pt.winnerId === 1).length; let p2C = state.timeline.filter(pt => pt.isClutch && pt.winnerId === 2).length; let totC = p1C + p2C;
         let aiSummaryPDF = `${state.p1Name} won ${p1C} pressure points. ${state.p2Name} won ${p2C} pressure points. Match completed in ${m}m ${s}s.`;
 
-        push(ref(db, 'match_history'), { date: new Date().toLocaleDateString(), sport: state.sport, time: `${m}:${s}`, matchup: matchupStr, winner: w, score: `${state.p1Score} - ${state.p2Score}`, umpire: currentUser ? currentUser.email : "Unknown", aiSummary: aiSummaryPDF });
+        let umpireDisplay = currentUser ? `${currentUser.email.split('@')[0]}` : "Unknown";
+        if(state.jurisdiction) umpireDisplay += ` [${state.jurisdiction}]`;
+
+        push(ref(db, 'match_history'), { date: new Date().toLocaleDateString(), sport: state.sport, time: `${m}:${s}`, matchup: matchupStr, winner: w, score: `${state.p1Score} - ${state.p2Score}`, umpire: umpireDisplay, aiSummary: aiSummaryPDF });
         window.logAudit("SAVED MATCH", `Winner: ${w}. Score: ${state.p1Score}-${state.p2Score}`);
 
         Object.entries(globalTeams).forEach(([k, t]) => {
@@ -813,6 +854,8 @@
         });
         
         if(state.matchId) remove(ref(db, `live_matches/${state.matchId}`)); 
+        
+        // FIX: Proper Post-Match Reroute
         document.getElementById('match-over-modal').classList.add('hidden');
         window.switchTab('view-menu', document.getElementById('nav-home')); 
     }
@@ -822,6 +865,14 @@
     window.loginWithGoogle = function() { signInWithPopup(auth, provider).catch(e => alert(e.message)); }
     window.logoutGoogle = function() { signOut(auth).then(() => { alert("Logged out."); }); }
     
+    // NEW: Add Umpire from Select Helper
+    window.addUmpireFromSelect = function() {
+        let sel = document.getElementById('umpire-select-helper'); let email = sel.value; if(!email) return;
+        let input = document.getElementById('new-team-umpires');
+        if(input.value.trim() === "") input.value = email; else if(!input.value.includes(email)) input.value += `, ${email}`;
+        sel.value = ""; 
+    }
+
     function checkPermissions() {
         if (currentUser && currentUser.email.toLowerCase() === SUPER_ADMIN) {
             document.getElementById('admin-badge').classList.remove('hidden'); document.getElementById('nav-audit').classList.remove('hidden');
@@ -844,8 +895,13 @@
 
     onAuthStateChanged(auth, (user) => {
         if(isSpectatorMode) return; 
-        if (user) { currentUser = user; document.getElementById('auth-logged-out').classList.add('hidden'); document.getElementById('auth-logged-in').classList.remove('hidden'); document.getElementById('user-email').innerText = user.email; document.getElementById('user-pfp').src = user.photoURL; } 
-        else { currentUser = null; document.getElementById('auth-logged-out').classList.remove('hidden'); document.getElementById('auth-logged-in').classList.add('hidden'); }
+        if (user) { 
+            currentUser = user; document.getElementById('auth-logged-out').classList.add('hidden'); document.getElementById('auth-logged-in').classList.remove('hidden'); document.getElementById('user-email').innerText = user.email; document.getElementById('user-pfp').src = user.photoURL; 
+            // Save User to DB
+            set(ref(db, `users/${user.uid}`), { email: user.email, name: user.displayName || user.email.split('@')[0], photo: user.photoURL, lastLogin: new Date().toISOString() });
+        } else { 
+            currentUser = null; document.getElementById('auth-logged-out').classList.remove('hidden'); document.getElementById('auth-logged-in').classList.add('hidden'); 
+        }
         checkPermissions(); renderUmpireDashboard(); window.renderTournaments(); window.populateMatchTeams(); window.renderTeamsGrid(); 
     });
 
@@ -861,6 +917,11 @@
                 if(currentUser && currentUser.email.toLowerCase() === SUPER_ADMIN) { adminList.innerHTML += `<div style="background:rgba(0,0,0,0.5); padding:5px 10px; border-radius:20px; font-size:0.9rem;">${t.name} <button class="btn-delete-small" onclick="window.deleteTournamentRecord('${key}', '${t.name}')">X</button></div>`; } 
             });
         };
+
+        onValue(ref(db, 'users'), (snapshot) => {
+            globalUsers = snapshot.val() || {}; let uSelect = document.getElementById('umpire-select-helper');
+            if(uSelect) { uSelect.innerHTML = '<option value="">-- Select Registered User --</option>'; Object.values(globalUsers).forEach(u => { uSelect.innerHTML += `<option value="${u.email}">${u.name} (${u.email})</option>`; }); }
+        });
 
         onValue(ref(db, 'tournaments'), (snapshot) => { globalTournaments = snapshot.val() || {}; window.renderTournaments(); });
         window.createTournament = function() { if(!currentUser || currentUser.email.toLowerCase() !== SUPER_ADMIN) return; let name = document.getElementById('new-tournament-name').value; if(name) { push(ref(db, 'tournaments'), { name: name, createdAt: Date.now() }); window.logAudit("CREATED TOURNAMENT", name); document.getElementById('new-tournament-name').value = ''; } }
@@ -881,8 +942,8 @@
             let emails = [currentUser.email.toLowerCase()]; let umpiresRaw = document.getElementById('new-team-umpires').value; if (umpiresRaw) emails = emails.concat(umpiresRaw.split(',').map(e => e.trim().toLowerCase()));
             let newTeam = { name: name, sport: document.getElementById('new-team-sport').value, tournamentId: document.getElementById('new-team-tournament').value, umpires: emails, logo: '', wins: 0, losses: 0, clutchPointsTotal: 0, clutchPointsWon: 0, players: [] };
             let fileInput = document.getElementById('new-team-logo');
-            if(fileInput.files.length > 0) { let reader = new FileReader(); reader.onload = function(e) { newTeam.logo = e.target.result; push(ref(db, 'teams'), newTeam); window.logAudit("REGISTERED TEAM", name); document.getElementById('new-team-name').value = ''; }; reader.readAsDataURL(fileInput.files[0]); } 
-            else { push(ref(db, 'teams'), newTeam); window.logAudit("REGISTERED TEAM", name); document.getElementById('new-team-name').value = ''; }
+            if(fileInput.files.length > 0) { let reader = new FileReader(); reader.onload = function(e) { newTeam.logo = e.target.result; push(ref(db, 'teams'), newTeam); window.logAudit("REGISTERED TEAM", name); document.getElementById('new-team-name').value = ''; document.getElementById('new-team-umpires').value = ''; }; reader.readAsDataURL(fileInput.files[0]); } 
+            else { push(ref(db, 'teams'), newTeam); window.logAudit("REGISTERED TEAM", name); document.getElementById('new-team-name').value = ''; document.getElementById('new-team-umpires').value = ''; }
         }
 
         window.openAddPlayerModal = function(teamId, teamName) {
