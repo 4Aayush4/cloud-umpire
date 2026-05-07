@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cloud Umpire Broadcast Edition</title>
+    <title>Cloud Umpire Master Edition</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     
     <style>
@@ -13,6 +13,7 @@
         .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
         .hidden { display: none !important; }
         
+        /* AUTH NAV & LAYOUT */
         .auth-bar { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); position: sticky; top: 0; z-index: 100; }
         .user-profile { display: flex; align-items: center; gap: 10px; }
         .user-avatar { width: 35px; height: 35px; border-radius: 50%; border: 2px solid var(--primary); }
@@ -26,11 +27,13 @@
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
         
+        /* GLASS CARDS */
         .card { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); padding: 30px; border-radius: 16px; text-align: center; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); transition: all 0.3s; }
-        .card:hover { transform: translateY(-8px); box-shadow: 0 15px 40px 0 rgba(0, 0, 0, 0.5); border-color: rgba(59, 130, 246, 0.4); }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px 0 rgba(0, 0, 0, 0.5); border-color: rgba(59, 130, 246, 0.4); }
+        .umpire-dashboard-card { background: linear-gradient(145deg, rgba(30,41,59,0.8), rgba(15,23,42,0.9)); border: 2px solid var(--success); padding: 20px; border-radius: 12px; text-align: center; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);}
         
         button { font-size: 1.1rem; padding: 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; color: white; transition: all 0.2s; }
-        button:hover { transform: scale(1.03); filter: brightness(1.15); }
+        button:hover { filter: brightness(1.15); }
         .btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); }
         .btn-success { background: linear-gradient(135deg, #059669, #10b981); }
         .btn-danger { background: linear-gradient(135deg, #dc2626, #ef4444); }
@@ -39,8 +42,12 @@
         .btn-info { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
         .btn-delete-small { background: var(--danger); padding: 5px 10px; font-size: 0.8rem; width: auto; margin-left: 10px; box-shadow: none; }
         
+        /* ANIMATIONS */
         @keyframes pulse-glow { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        @keyframes fire-glow { 0% { box-shadow: inset 0 0 20px rgba(234, 88, 12, 0.2); } 50% { box-shadow: inset 0 0 40px rgba(234, 88, 12, 0.6); } 100% { box-shadow: inset 0 0 20px rgba(234, 88, 12, 0.2); } }
         .ai-listening { animation: pulse-glow 1.5s infinite; background: linear-gradient(135deg, #991b1b, #dc2626) !important; border: 2px solid #fca5a5; }
+        .on-fire { animation: fire-glow 1.5s infinite; background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(30, 41, 59, 0.6)) !important; }
+        .fire-emoji { font-size: 2rem; position: absolute; top: -15px; right: -15px; }
 
         input, select { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; font-size: 1rem; box-sizing: border-box; }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; background: rgba(30, 41, 59, 0.6); border-radius: 12px; overflow: hidden; }
@@ -53,12 +60,20 @@
         
         /* LIVE UI */
         .score-board { display: flex; justify-content: space-around; margin: 20px 0; gap: 20px; }
-        .player-zone { position: relative; text-align: center; width: 45%; background: rgba(30, 41, 59, 0.6); padding: 30px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
+        .player-zone { position: relative; text-align: center; width: 45%; background: rgba(30, 41, 59, 0.6); padding: 30px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer;}
         .score-number { font-size: 9rem; font-weight: bold; margin: 10px 0; line-height: 1; transition: transform 0.2s; }
         .timer-display { font-size: 3rem; font-weight: bold; text-align: center; color: var(--success); font-family: monospace; }
         
+        /* NEW: Point History Styles */
+        .point-history-container { margin-top: 20px; max-height: 120px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 5px; cursor: default; }
+        .point-history-container::-webkit-scrollbar { width: 6px; }
+        .point-history-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .point-log-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); margin-bottom: 5px; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; color: #cbd5e1; }
+        .point-log-item .cancel-btn { background: var(--danger); color: white; border: none; border-radius: 4px; cursor: pointer; padding: 3px 8px; font-weight: bold; width: auto; font-size: 0.7rem; }
+        .point-log-item .cancel-btn:hover { background: #b91c1c; }
+
         /* HEATMAP */
-        .heatmap-court { width: 100%; height: 250px; background: linear-gradient(to bottom, #166534, #14532d); border: 4px solid rgba(255,255,255,0.8); position: relative; margin-bottom: 20px; border-radius: 8px; overflow: hidden; }
+        .heatmap-court { width: 100%; height: 250px; background: linear-gradient(to bottom, #166534, #14532d); border: 4px solid rgba(255,255,255,0.8); position: relative; cursor: crosshair; margin-bottom: 20px; border-radius: 8px; overflow: hidden; }
         .court-line-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: rgba(255,255,255,0.8); transform: translateX(-50%); }
         .court-line-horizontal { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.4); transform: translateY(-50%); }
         .shot-dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid white; animation: popIn 0.3s; }
@@ -73,8 +88,8 @@
         .modal-content { background: var(--card); padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; width: 90%; border: 2px solid var(--primary); animation: slideUp 0.4s ease-out; }
         @keyframes slideUp { 0% { transform: translateY(50px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
         
-        /* Spectator Mode Banner */
         .spectator-banner { background: var(--info); color: white; text-align: center; padding: 10px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; }
+        .tutorial-section { text-align: left; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border-left: 4px solid var(--info); margin-bottom: 20px; }
     </style>
 </head>
 <body>
@@ -82,7 +97,7 @@
 <div id="spectator-banner" class="spectator-banner hidden">📡 LIVE SPECTATOR BROADCAST</div>
 
 <div class="auth-bar" id="main-auth-bar">
-    <strong style="font-size: 1.3rem;">⚡ Cloud Umpire <span style="color:var(--warning);">BROADCAST</span></strong>
+    <strong style="font-size: 1.3rem;">⚡ Cloud Umpire <span style="color:var(--warning);">MASTER</span></strong>
     <div id="auth-logged-out">
         <button class="btn-auth" onclick="loginWithGoogle()"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20"> Sign in</button>
     </div>
@@ -96,10 +111,18 @@
 
 <div class="container">
     <div id="view-menu">
-        <div class="grid-2" style="margin-bottom: 40px; margin-top: 20px;">
-            <button class="btn-primary" onclick="showView('view-setup')">🏸 Setup Match</button>
-            <button class="btn-warning" onclick="openTournamentHub()">🏆 Tournaments & Intelligence</button>
+        <div class="grid-3" style="margin-bottom: 40px; margin-top: 20px;">
+            <button class="btn-primary" onclick="showView('view-setup')">🏸 Setup Custom Match</button>
+            <button class="btn-warning" onclick="openTournamentHub()">🏆 Tournaments & Teams</button>
+            <button class="btn-info" onclick="showView('view-tutorial')">📖 Tutorial</button>
         </div>
+
+        <div id="umpire-dashboard-section" class="hidden" style="margin-bottom: 40px;">
+            <h2 style="color: var(--success); text-align: left; border-bottom: 2px solid var(--success); padding-bottom: 10px;">🛡️ Your Assigned Teams</h2>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-top: -5px;">Click to instantly quick-start a match for teams you manage.</p>
+            <div class="grid-3" id="umpire-assignments-grid"></div>
+        </div>
+
         <h2 style="font-size: 2rem;">📊 Global Match Archives</h2>
         <div style="overflow-x: auto; padding-bottom: 20px;">
             <table id="history-table">
@@ -107,6 +130,23 @@
                 <tbody id="history-body"><tr><td colspan="7" style="text-align:center; padding: 30px; color: #94a3b8;">Connecting to Secure Cloud...</td></tr></tbody>
             </table>
         </div>
+    </div>
+
+    <div id="view-tutorial" class="hidden">
+        <h1 style="font-size: 2.5rem;">📖 Application Tutorial</h1>
+        <div class="tutorial-section" style="border-left-color: var(--danger);">
+            <h3 style="color: #fca5a5; margin-top: 0;">🎙️ AI Voice & Commentary</h3>
+            <ul style="color:#cbd5e1;"><li>Click the Voice Assistant button. Say <em>"Point A"</em> to score left. Say <em>"Undo"</em> to fix mistakes.</li><li>App will speak scores out loud automatically.</li></ul>
+        </div>
+        <div class="tutorial-section" style="border-left-color: var(--success);">
+            <h3 style="color: #6ee7b7; margin-top: 0;">📍 Spatial Heatmap & Point History</h3>
+            <ul style="color:#cbd5e1;"><li>Tap exactly where the winning shot landed on the green court graphic to award points.</li><li>Each point is logged with its timestamp under the player's scoreboard. Click the X to delete specific points.</li></ul>
+        </div>
+        <div class="tutorial-section" style="border-left-color: var(--warning);">
+            <h3 style="color: #fcd34d; margin-top: 0;">📡 Spectator Broadcast & Analytics</h3>
+            <ul style="color:#cbd5e1;"><li>Click "Broadcast QR" during a match to let fans scan and view the live score.</li><li>App secretly tracks "Clutch Rating" (performance in tied, high-pressure situations).</li></ul>
+        </div>
+        <button class="btn-secondary" style="max-width: 300px; margin: 0 auto; display: block;" onclick="showView('view-menu')">⬅️ Main Menu</button>
     </div>
 
     <div id="view-tournament" class="hidden">
@@ -183,9 +223,6 @@
                     <label style="display: block; margin-top: 5px; cursor: pointer;">
                         <input type="checkbox" id="enable-commentary" checked style="width: auto;"> AI Play-by-Play Voice
                     </label>
-                    <label style="display: block; margin-top: 5px; cursor: pointer;">
-                        <input type="checkbox" id="enable-haptics" checked style="width: auto;"> Mobile Haptic Vibrations
-                    </label>
                 </div>
             </div>
         </div>
@@ -209,27 +246,29 @@
 
         <div class="score-board">
             <div id="zone-p1" class="player-zone umpire-zone" onclick="addPoint(1)">
+                <span id="fire-p1" class="fire-emoji hidden">🔥</span>
                 <h2 id="ui-p1-name" style="color: var(--primary); margin-top: 0; font-size: 2rem;">Player A</h2>
                 <div class="score-number" id="ui-p1-score">0</div>
                 <button class="btn-primary umpire-control" onclick="event.stopPropagation(); addPoint(1)">+1 Point</button>
+                <div id="p1-history-list" class="point-history-container" onclick="event.stopPropagation()"></div>
             </div>
             <div id="zone-p2" class="player-zone umpire-zone" onclick="addPoint(2)">
+                <span id="fire-p2" class="fire-emoji hidden">🔥</span>
                 <h2 id="ui-p2-name" style="color: var(--success); margin-top: 0; font-size: 2rem;">Player B</h2>
                 <div class="score-number" id="ui-p2-score">0</div>
                 <button class="btn-success umpire-control" onclick="event.stopPropagation(); addPoint(2)">+1 Point</button>
+                <div id="p2-history-list" class="point-history-container" onclick="event.stopPropagation()"></div>
             </div>
         </div>
 
         <div class="card" style="margin-bottom: 30px; padding: 25px;">
-            <h3 style="margin-top: 0; color: #6ee7b7;">📍 Spatial Shot Mapping</h3>
+            <h3 style="margin-top: 0; color: #6ee7b7;">📍 Spatial Shot Mapping (Optional)</h3>
             <div id="court-heatmap" class="heatmap-court umpire-zone" onclick="registerSpatialShot(event)">
                 <div class="court-line-center"></div>
                 <div class="court-line-horizontal"></div>
                 <div id="shot-dots-container"></div>
             </div>
         </div>
-
-        <button class="btn-secondary umpire-control" style="margin-bottom: 30px; padding: 18px;" onclick="undoPoint()">↩️ Undo Last Point Action</button>
 
         <div class="graph-container">
             <h3 style="margin-top: 0;">📈 Live Momentum Timeline</h3>
@@ -288,110 +327,130 @@
 
     const SUPER_ADMIN = "aayushkhopkar2@gmail.com".toLowerCase(); 
     
-    // Core State (Added matchId for broadcasting)
+    // Core State
     let state = { matchId: '', sport: '', target: 11, winByTwo: true, p1Name: '', p2Name: '', p1Score: 0, p2Score: 0, timeline: [], shots: [], p1Streak: 0, p2Streak: 0, timerSeconds: 0, timerInterval: null };
     let currentUser = null; 
     let globalTeams = {};
     let globalTournaments = {};
     let enableCommentary = true;
-    let enableHaptics = true;
     let isSpectatorMode = false;
+    let isAiSpeaking = false; 
 
-    // --- SENSORY ENGINE ---
-    function triggerHaptic(type) {
-        if (!enableHaptics || !navigator.vibrate || isSpectatorMode) return;
-        if (type === 'point') navigator.vibrate([50, 50, 50]); 
-        if (type === 'undo') navigator.vibrate(200); 
-        if (type === 'win') navigator.vibrate([200, 100, 200, 100, 500]); 
-    }
+    // --- AUDIO ENGINE ---
     function speakCommentary(text) {
         if (!enableCommentary || !window.speechSynthesis || isSpectatorMode) return;
         window.speechSynthesis.cancel(); 
-        let msg = new SpeechSynthesisUtterance(text); msg.rate = 1.1; 
+        let msg = new SpeechSynthesisUtterance(text); 
+        msg.rate = 1.1; 
+        msg.onstart = () => { isAiSpeaking = true; };
+        msg.onend = () => { setTimeout(() => { isAiSpeaking = false; }, 500); };
+        msg.onerror = () => { isAiSpeaking = false; };
         window.speechSynthesis.speak(msg);
     }
 
-    // --- SPECTATOR ROUTING LOGIC ---
+    // --- AI VOICE RECOGNITION (Targeted Inputs & Feedback fix) ---
+    let voiceAIEnabled = false;
+    let recognition = null;
+    let lastVoiceTime = 0; 
+    
+    if ('webkitSpeechRecognition' in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.continuous = true; 
+        recognition.interimResults = false; 
+        recognition.lang = 'en-US';
+
+        recognition.onresult = function(event) {
+            if (isAiSpeaking) return;
+            if (Date.now() - lastVoiceTime < 2000) return; 
+
+            const cmd = event.results[event.results.length - 1][0].transcript.toLowerCase().trim();
+            let acted = false;
+
+            // Strict checking for A/1, B/2, Undo
+            if (cmd.includes('point a') || cmd.includes('point one') || cmd.includes('point 1')) { window.addPoint(1); acted = true; }
+            else if (cmd.includes('point b') || cmd.includes('point two') || cmd.includes('point 2')) { window.addPoint(2); acted = true; }
+            else if (cmd.includes('undo') || cmd.includes('cancel')) { window.undoPoint(); acted = true; }
+            
+            if (acted) lastVoiceTime = Date.now();
+        };
+
+        recognition.onend = function() {
+            if (voiceAIEnabled) { try { recognition.start(); } catch(e) {} }
+        };
+    }
+
+    window.toggleVoiceAI = function() {
+        if (!recognition) return alert("Voice AI requires Google Chrome or Safari on a secure connection.");
+        let btn = document.getElementById('btn-voice-toggle');
+        
+        if (voiceAIEnabled) {
+            voiceAIEnabled = false; 
+            try { recognition.stop(); } catch(e){}
+            btn.innerHTML = "🎙️ AI Voice Command: OFF"; 
+            btn.classList.replace("ai-listening", "btn-warning"); 
+            btn.classList.add("btn-warning");
+        } else {
+            try { 
+                voiceAIEnabled = true; lastVoiceTime = 0; recognition.start(); 
+                btn.innerHTML = "🔴 LISTENING... (Say 'Point A', 'Point B', or 'Undo')"; 
+                btn.classList.remove("btn-warning"); btn.classList.add("ai-listening"); 
+            } catch (e) { console.log(e); }
+        }
+    }
+
+    // --- SPECTATOR ROUTING ---
     const urlParams = new URLSearchParams(window.location.search);
     const spectatorMatchId = urlParams.get('match');
 
     if (spectatorMatchId) {
         isSpectatorMode = true;
-        // Adjust UI for Spectator
         document.getElementById('main-auth-bar').classList.add('hidden');
         document.getElementById('spectator-banner').classList.remove('hidden');
         document.querySelectorAll('.umpire-control').forEach(el => el.classList.add('hidden'));
-        document.querySelectorAll('.umpire-zone').forEach(el => el.style.pointerEvents = 'none'); // Disable clicking court/zones
-        
-        // Go straight to gameplay screen
+        document.querySelectorAll('.umpire-zone').forEach(el => el.style.pointerEvents = 'none');
         document.getElementById('view-menu').classList.add('hidden');
         document.getElementById('view-gameplay').classList.remove('hidden');
 
-        // Listen to Firebase Live Match node
         onValue(ref(db, `live_matches/${spectatorMatchId}`), (snapshot) => {
             const liveData = snapshot.val();
             if (liveData) {
-                state = liveData; // Override local state with cloud state
+                state = liveData; 
                 document.getElementById('gameplay-title').innerText = `🔴 Live Broadcast: ${state.sport}`;
-                document.getElementById('ui-p1-name').innerText = state.p1Name;
-                document.getElementById('ui-p2-name').innerText = state.p2Name;
+                document.getElementById('ui-p1-name').innerText = state.p1Name; document.getElementById('ui-p2-name').innerText = state.p2Name;
                 
-                // Format Timer
-                let m = Math.floor(state.timerSeconds / 60).toString().padStart(2, '0'); 
-                let s = (state.timerSeconds % 60).toString().padStart(2, '0');
+                let m = Math.floor(state.timerSeconds / 60).toString().padStart(2, '0'); let s = (state.timerSeconds % 60).toString().padStart(2, '0');
                 document.getElementById('match-timer').innerText = `${m}:${s}`;
                 
-                window.updateUI(); 
-                window.drawMomentumGraph();
+                window.updateUI(); window.drawMomentumGraph();
                 
-                // Render Heatmap Dots
-                let dotsContainer = document.getElementById('shot-dots-container');
-                dotsContainer.innerHTML = '';
+                let dots = document.getElementById('shot-dots-container'); dots.innerHTML = '';
                 if(state.shots) {
                     let rect = document.getElementById('court-heatmap').getBoundingClientRect();
                     state.shots.forEach(shot => {
-                        let dot = document.createElement('div');
-                        dot.className = `shot-dot ${shot.player === 1 ? 'p1-color' : 'p2-color'}`;
-                        dot.style.left = `${shot.x * rect.width}px`; dot.style.top = `${shot.y * rect.height}px`;
-                        dotsContainer.appendChild(dot);
+                        let dot = document.createElement('div'); dot.className = `shot-dot ${shot.player === 1 ? 'p1-color' : 'p2-color'}`;
+                        dot.style.left = `${shot.x * rect.width}px`; dot.style.top = `${shot.y * rect.height}px`; dots.appendChild(dot);
                     });
                 }
-                
-                window.checkWinCondition(); // Will trigger modal if game is over
-            } else {
-                document.getElementById('gameplay-title').innerText = "Broadcast Ended by Umpire";
-                document.getElementById('match-timer').innerText = "--:--";
-            }
+                window.checkWinCondition(); 
+            } else { document.getElementById('gameplay-title').innerText = "Broadcast Ended"; }
         });
     }
 
     // --- UMPIRING & BROADCAST ENGINE ---
     window.showQRModal = function() {
-        let baseUrl = window.location.href.split('?')[0];
-        let spectatorUrl = `${baseUrl}?match=${state.matchId}`;
-        
-        var qr = new QRious({
-          element: document.getElementById('spectator-qr-canvas'),
-          value: spectatorUrl,
-          size: 250,
-          background: 'white',
-          foreground: 'black'
-        });
-        
+        let baseUrl = window.location.href.split('?')[0]; let spectatorUrl = `${baseUrl}?match=${state.matchId}`;
+        new QRious({ element: document.getElementById('spectator-qr-canvas'), value: spectatorUrl, size: 250, background: 'white', foreground: 'black' });
         document.getElementById('qr-modal').classList.remove('hidden');
     }
 
-    // This function pushes data to the cloud so spectators can see it
     function syncLiveState() {
         if(!isSpectatorMode && state.matchId) {
-            set(ref(db, `live_matches/${state.matchId}`), {
-                sport: state.sport, target: state.target, winByTwo: state.winByTwo,
-                p1Name: state.p1Name, p2Name: state.p2Name, 
-                p1Score: state.p1Score, p2Score: state.p2Score,
-                timeline: state.timeline || [], shots: state.shots || [],
-                timerSeconds: state.timerSeconds
-            });
+            set(ref(db, `live_matches/${state.matchId}`), { sport: state.sport, target: state.target, winByTwo: state.winByTwo, p1Name: state.p1Name, p2Name: state.p2Name, p1Score: state.p1Score, p2Score: state.p2Score, timeline: state.timeline || [], shots: state.shots || [], timerSeconds: state.timerSeconds });
         }
+    }
+
+    window.quickSetupMatch = function(teamName, sport) {
+        document.getElementById('setup-sport').value = sport; document.getElementById('p1-name').value = teamName; document.getElementById('p2-name').value = "Opponent"; window.showView('view-setup');
     }
 
     window.attemptStartMatch = function() {
@@ -405,9 +464,9 @@
             if (t2 && t2.umpires && !t2.umpires.includes(uEmail)) return alert("🚨 Not authorized for Team 2.");
         }
 
-        enableCommentary = document.getElementById('enable-commentary').checked; enableHaptics = document.getElementById('enable-haptics').checked;
+        enableCommentary = document.getElementById('enable-commentary').checked; 
         
-        state.matchId = "match_" + Date.now(); // Generate unique broadcast ID
+        state.matchId = "match_" + Date.now(); 
         state.sport = document.getElementById('setup-sport').value;
         state.target = document.getElementById('target-score').value === 'custom' ? parseInt(document.getElementById('custom-score-input').value) || 11 : parseInt(document.getElementById('target-score').value);
         state.winByTwo = document.getElementById('win-by-two').checked;
@@ -424,42 +483,82 @@
             state.timerSeconds++; 
             let m = Math.floor(state.timerSeconds / 60).toString().padStart(2, '0'); let s = (state.timerSeconds % 60).toString().padStart(2, '0'); 
             document.getElementById('match-timer').innerText = `${m}:${s}`; 
-            if(state.timerSeconds % 3 === 0) syncLiveState(); // Sync timer every 3 seconds
+            if(state.timerSeconds % 3 === 0) syncLiveState(); 
         }, 1000); 
         
         window.showView('view-gameplay');
-        speakCommentary(`Starting match. ${state.p1Name} versus ${state.p2Name}.`);
+        speakCommentary(`Starting match. ${state.p1Name} versus ${state.p2Name}. First to ${state.target}.`);
     }
 
+    // --- ADDING, LOGGING & REMOVING POINTS ---
     window.addPoint = function(playerNum) { 
         if (isSpectatorMode) return;
-        triggerHaptic('point');
         let scorerName = playerNum === 1 ? state.p1Name : state.p2Name;
         if(playerNum === 1) { state.p1Score++; state.p1Streak++; state.p2Streak = 0; } else { state.p2Score++; state.p2Streak++; state.p1Streak = 0; } 
         
         let isClutch = (Math.abs(state.p1Score - state.p2Score) <= 2) && (state.p1Score >= state.target - 3 || state.p2Score >= state.target - 3);
-        state.timeline.push({p1: state.p1Score, p2: state.p2Score, isClutch: isClutch, winnerId: playerNum}); 
+        let timeStr = document.getElementById('match-timer').innerText;
+        
+        // Push the time parameter into the timeline so we can view it in the history lists
+        state.timeline.push({p1: state.p1Score, p2: state.p2Score, isClutch: isClutch, winnerId: playerNum, time: timeStr}); 
         
         let speech = `Point, ${scorerName}. ${state.p1Score} to ${state.p2Score}.`;
         if (state.p1Score === state.p2Score) speech = `Score tied at ${state.p1Score}.`;
+
+        let z1 = document.getElementById('zone-p1'); let z2 = document.getElementById('zone-p2');
+        let f1 = document.getElementById('fire-p1'); let f2 = document.getElementById('fire-p2');
+        z1.classList.remove('on-fire'); z2.classList.remove('on-fire'); f1.classList.add('hidden'); f2.classList.add('hidden');
+        if (state.p1Streak >= 3) { z1.classList.add('on-fire'); f1.classList.remove('hidden'); speech = `${scorerName} is on fire!`; }
+        if (state.p2Streak >= 3) { z2.classList.add('on-fire'); f2.classList.remove('hidden'); speech = `${scorerName} is on fire!`; }
+        if (isClutch && state.p1Streak < 3 && state.p2Streak < 3) speech = `Crucial point for ${scorerName}.`;
 
         let scoreUI = document.getElementById(playerNum === 1 ? 'ui-p1-score' : 'ui-p2-score');
         scoreUI.style.transform = "scale(1.3)"; setTimeout(() => scoreUI.style.transform = "scale(1)", 200);
 
         window.updateUI(); window.drawMomentumGraph(); syncLiveState();
-        if(!window.checkWinCondition()) { speakCommentary(speech); }
+        if(!window.checkWinCondition()) speakCommentary(speech);
     }
 
-    window.undoPoint = function() { 
-        if(isSpectatorMode || state.timeline.length <= 1) return;
-        triggerHaptic('undo'); speakCommentary("Point reversed.");
-        state.timeline.pop(); let l = state.timeline[state.timeline.length - 1]; 
-        state.p1Score = l.p1; state.p2Score = l.p2; state.p1Streak = 0; state.p2Streak = 0; 
+    // Specific Point Deletion Engine
+    window.removePointAt = function(index) {
+        if (isSpectatorMode) return;
         
+        // 1. Remove the specific timeline item
+        state.timeline.splice(index, 1);
+        
+        // 2. Erase the current score counts
+        state.p1Score = 0; state.p2Score = 0; state.p1Streak = 0; state.p2Streak = 0;
+        
+        // 3. Replay the entire match logically to perfectly restore the score & momentum variables
+        let reconstructedTimeline = [{p1: 0, p2: 0}]; 
+        for (let i = 1; i < state.timeline.length; i++) {
+            let pt = state.timeline[i];
+            if (pt.winnerId === 1) { state.p1Score++; state.p1Streak++; state.p2Streak = 0; }
+            else { state.p2Score++; state.p2Streak++; state.p1Streak = 0; }
+            pt.p1 = state.p1Score; pt.p2 = state.p2Score; // fixes historical momentum 
+            reconstructedTimeline.push(pt);
+        }
+        state.timeline = reconstructedTimeline;
+
+        // Fix "On fire" UI after delete
+        let z1 = document.getElementById('zone-p1'); let z2 = document.getElementById('zone-p2');
+        let f1 = document.getElementById('fire-p1'); let f2 = document.getElementById('fire-p2');
+        z1.classList.remove('on-fire'); z2.classList.remove('on-fire'); f1.classList.add('hidden'); f2.classList.add('hidden');
+        if (state.p1Streak >= 3) { z1.classList.add('on-fire'); f1.classList.remove('hidden'); }
+        if (state.p2Streak >= 3) { z2.classList.add('on-fire'); f2.classList.remove('hidden'); }
+
+        // Optionally remove the last heatmap dot
         let d = document.getElementById('shot-dots-container'); if(d.lastChild) d.removeChild(d.lastChild);
         if(state.shots.length > 0) state.shots.pop();
 
+        speakCommentary("Point removed. Recalculated.");
         window.updateUI(); window.drawMomentumGraph(); syncLiveState();
+    }
+
+    // The legacy "Undo last point" generic function
+    window.undoPoint = function() { 
+        if(isSpectatorMode || state.timeline.length <= 1) return;
+        window.removePointAt(state.timeline.length - 1);
     }
 
     window.checkWinCondition = function() {
@@ -472,7 +571,7 @@
 
         if(isOver) { 
             clearInterval(state.timerInterval); 
-            if(!isSpectatorMode) triggerHaptic('win'); 
+            if(voiceAIEnabled) window.toggleVoiceAI();
             speakCommentary(`Game, Set, Match! ${w} secures the victory!`);
             document.getElementById('modal-winner-text').innerText = `🏆 ${w} wins!`; 
             
@@ -484,11 +583,30 @@
         return false;
     }
 
-    window.updateUI = function() { document.getElementById('ui-p1-score').innerText = state.p1Score; document.getElementById('ui-p2-score').innerText = state.p2Score; }
+    // Generate specific point UI lists in addition to scoreboard
+    window.updateUI = function() { 
+        document.getElementById('ui-p1-score').innerText = state.p1Score; 
+        document.getElementById('ui-p2-score').innerText = state.p2Score; 
+        
+        let p1Hist = '', p2Hist = '';
+        if (state.timeline) {
+            state.timeline.forEach((pt, index) => {
+                if(index === 0) return; // Ignore initial 0-0 state
+                let timeStr = pt.time || "00:00";
+                let btnHtml = isSpectatorMode ? "" : `<button class="cancel-btn umpire-control" onclick="event.stopPropagation(); removePointAt(${index})">X</button>`;
+                
+                // Prepending forces the newest points to stay visibly at the top of the container
+                if(pt.winnerId === 1) { p1Hist = `<div class="point-log-item"><span>⏱️ ${timeStr}</span>${btnHtml}</div>` + p1Hist; }
+                else if (pt.winnerId === 2) { p2Hist = `<div class="point-log-item"><span>⏱️ ${timeStr}</span>${btnHtml}</div>` + p2Hist; }
+            });
+        }
+        document.getElementById('p1-history-list').innerHTML = p1Hist;
+        document.getElementById('p2-history-list').innerHTML = p2Hist;
+    }
     
     window.abortMatch = function() { 
-        clearInterval(state.timerInterval); window.speechSynthesis.cancel(); 
-        if(!isSpectatorMode && state.matchId) remove(ref(db, `live_matches/${state.matchId}`)); // Kill broadcast
+        clearInterval(state.timerInterval); window.speechSynthesis.cancel(); if(voiceAIEnabled) window.toggleVoiceAI();
+        if(!isSpectatorMode && state.matchId) remove(ref(db, `live_matches/${state.matchId}`)); 
         window.showView('view-menu'); 
     }
 
@@ -511,14 +629,20 @@
         dl('p1', '#3b82f6'); dl('p2', '#10b981');
     }
 
+    window.drawAnalyticsGraph = function() {
+        const cvs = document.getElementById('analytics-canvas'); const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, cvs.width, cvs.height);
+        let filterId = document.getElementById('analytics-tournament-filter').value; let tms = Object.values(globalTeams); 
+        if(filterId !== 'all') tms = tms.filter(t => t.tournamentId === filterId); if(tms.length === 0) return;
+        let maxG = Math.max(...tms.map(t => t.wins + t.losses), 1); let bW = (cvs.width / tms.length) - 20;
+        tms.forEach((t, i) => { let x = i * (bW + 20) + 10; let wH = (t.wins / maxG) * (cvs.height - 40); let lH = (t.losses / maxG) * (cvs.height - 40); ctx.fillStyle = "rgba(16, 185, 129, 0.8)"; ctx.fillRect(x, cvs.height - 20 - wH, bW / 2, wH); ctx.fillStyle = "rgba(239, 68, 68, 0.8)"; ctx.fillRect(x + (bW/2), cvs.height - 20 - lH, bW / 2, lH); ctx.fillStyle = "#f8fafc"; ctx.font = "bold 10px Arial"; ctx.fillText(t.name.substring(0,6), x, cvs.height - 5); });
+    }
+
     window.saveAndEndMatch = function() {
         let w = state.p1Score > state.p2Score ? state.p1Name : state.p2Name; let l = state.p1Score > state.p2Score ? state.p2Name : state.p1Name;
         let m = Math.floor(state.timerSeconds / 60).toString().padStart(2, '0'); let s = (state.timerSeconds % 60).toString().padStart(2, '0');
         
-        // Save to global history
         push(ref(db, 'match_history'), { date: new Date().toLocaleDateString(), sport: state.sport, time: `${m}:${s}`, matchup: `${state.p1Name} vs ${state.p2Name}`, winner: w, score: `${state.p1Score} - ${state.p2Score}`, umpire: currentUser ? currentUser.email : "Unknown" });
 
-        // Update Teams
         let p1C = state.timeline.filter(pt => pt.isClutch && pt.winnerId === 1).length; let p2C = state.timeline.filter(pt => pt.isClutch && pt.winnerId === 2).length; let totC = p1C + p2C;
         Object.entries(globalTeams).forEach(([k, t]) => {
             let u = {};
@@ -528,24 +652,34 @@
             if(Object.keys(u).length > 0) update(ref(db, `teams/${k}`), u);
         });
         
-        // Remove Broadcast Node
         if(state.matchId) remove(ref(db, `live_matches/${state.matchId}`));
-        
         window.showView('view-menu');
     }
 
-    // Auth & Basic UI Setup (No changes needed for spectator logic)
+    // --- INIT, AUTH & DASHBOARDS ---
     window.toggleCustomScore = function() { document.getElementById('custom-score-input').classList.toggle('hidden', document.getElementById('target-score').value !== 'custom'); }
     window.loginWithGoogle = function() { signInWithPopup(auth, provider).catch(e => alert(e.message)); }
     window.logoutGoogle = function() { signOut(auth).then(() => { alert("Logged out."); }); }
+    
+    function renderUmpireDashboard() {
+        let sec = document.getElementById('umpire-dashboard-section'); let grid = document.getElementById('umpire-assignments-grid'); grid.innerHTML = '';
+        if(!currentUser) { sec.classList.add('hidden'); return; }
+        let myTeams = Object.values(globalTeams).filter(t => t.umpires && t.umpires.includes(currentUser.email.toLowerCase()));
+        if(myTeams.length > 0) {
+            sec.classList.remove('hidden');
+            myTeams.forEach(t => { grid.innerHTML += `<div class="umpire-dashboard-card"><h3 style="margin:0 0 5px 0;">${t.name}</h3><p style="color:var(--warning); margin:0 0 15px 0; font-size:0.9rem;">${t.sport}</p><button class="btn-primary" style="padding:10px;" onclick="quickSetupMatch('${t.name}', '${t.sport}')">Start Match</button></div>`; });
+        } else { sec.classList.add('hidden'); }
+    }
+
     onAuthStateChanged(auth, (user) => {
-        if(isSpectatorMode) return; // Don't care about auth if just watching
+        if(isSpectatorMode) return; 
         if (user) {
             currentUser = user; document.getElementById('auth-logged-out').classList.add('hidden'); document.getElementById('auth-logged-in').classList.remove('hidden'); document.getElementById('user-email').innerText = user.email; document.getElementById('user-pfp').src = user.photoURL;
             if(user.email.toLowerCase() === SUPER_ADMIN) { document.getElementById('admin-badge').classList.remove('hidden'); document.getElementById('th-admin').classList.remove('hidden'); }
         } else {
             currentUser = null; document.getElementById('auth-logged-out').classList.remove('hidden'); document.getElementById('auth-logged-in').classList.add('hidden'); document.getElementById('admin-badge').classList.add('hidden'); document.getElementById('th-admin').classList.add('hidden');
         }
+        renderUmpireDashboard(); window.renderTeamsGrid(); 
     });
 
     if(!isSpectatorMode) {
@@ -560,7 +694,7 @@
         window.createTournament = function() { if(!currentUser || currentUser.email.toLowerCase() !== SUPER_ADMIN) return alert("Only Owner can create."); let name = document.getElementById('new-tournament-name').value; if(name) { push(ref(db, 'tournaments'), { name: name, createdAt: Date.now() }); document.getElementById('new-tournament-name').value = ''; } }
         window.deleteTournament = function(key) { if(confirm("Delete tournament?")) remove(ref(db, `tournaments/${key}`)); }
 
-        onValue(ref(db, 'teams'), (snapshot) => { globalTeams = snapshot.val() || {}; window.renderTeamsGrid(); window.drawAnalyticsGraph(); });
+        onValue(ref(db, 'teams'), (snapshot) => { globalTeams = snapshot.val() || {}; window.renderTeamsGrid(); renderUmpireDashboard(); window.drawAnalyticsGraph(); });
         window.registerTeam = function() {
             if(!currentUser) return alert("Login required."); let name = document.getElementById('new-team-name').value; if(!name) return;
             let emails = [currentUser.email.toLowerCase()]; let umpiresRaw = document.getElementById('new-team-umpires').value; if (umpiresRaw) emails = emails.concat(umpiresRaw.split(',').map(e => e.trim().toLowerCase()));
